@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id       Int     @id @default(autoincrement())
+  name     String
+  email    String  @unique
+  password String
+  role     Role
+  classes  Class[] @relation("TeacherClasses")
+}
+
+model Class {
+  id          Int          @id @default(autoincrement())
+  name        String
+  teacherId   Int
+  teacher     User         @relation("TeacherClasses", fields: [teacherId], references: [id])
+  students    Student[]
+  attendances Attendance[] // ✅ REQUIRED OPPOSITE RELATION
+}
+
+model Student {
+  id      Int          @id @default(autoincrement())
+  name    String
+  classId Int
+  class   Class        @relation(fields: [classId], references: [id])
+  records Attendance[]
+  parentId Int?
+  parent   Parent? @relation(fields: [parentId], references: [id])
+  fees Fee[]
+
+}
+
+model Attendance {
+  id        Int      @id @default(autoincrement())
+  studentId Int
+  classId   Int
+  date      DateTime
+  status    Status
+
+  student Student @relation(fields: [studentId], references: [id])
+  class   Class   @relation(fields: [classId], references: [id])
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+}
+
+enum Status {
+  PRESENT
+  ABSENT
+}
+model Fee {
+  id        Int      @id @default(autoincrement())
+  studentId Int
+  amount    Float
+  dueDate   DateTime
+  status    FeeStatus @default(PENDING)
+
+  student Student @relation(fields: [studentId], references: [id])
+
+  payments Payment[]
+
+}
+
+enum FeeStatus {
+  PENDING
+  PAID
+}
+model Parent {
+  id       Int    @id @default(autoincrement())
+  name     String
+  email    String @unique
+  password String
+  phone    String?   // 👈 OPTIONAL (IMPORTANT)
+
+  students Student[]
+}
+
+
+model Payment {
+  id        Int      @id @default(autoincrement())
+  feeId     Int
+  amount    Float
+  method    String
+  status    PaymentStatus
+  createdAt DateTime @default(now())
+
+  fee Fee @relation(fields: [feeId], references: [id])
+}
+
+enum PaymentStatus {
+  SUCCESS
+  FAILED
+}
